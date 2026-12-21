@@ -11,7 +11,7 @@ const TABS = [
 export default function BottomNav() {
   const path = usePathname();
   return (
-    <nav className="fixed bottom-0 left-1/2 flex h-16 w-full max-w-[430px] -translate-x-1/2 border-t border-gray-200 bg-white">
+    <nav className="fixed bottom-0 left-1/2 flex h-16 w-full max-w-[430px] -translate-x-1/2 border-t-4 border-ink bg-[#fffdf5]">
       {TABS.map((t) => {
         const active = path === t.href;
         return (
