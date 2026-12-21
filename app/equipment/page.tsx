@@ -28,7 +28,7 @@ export default function EquipmentPage() {
               장착 무기: <b style={{ color: RARITY_COLOR[equipped.rarity] }}>{equipped.name}</b>
             </>
           ) : (
-            "맨몸이에요. 저축하고 무기를 뽑아 보세요!"
+            "아직 무기가 없어요. 저축하고 무기를 뽑아 보세요!"
           )}
         </p>
       </div>

@@ -1,37 +1,39 @@
-// 도트 용사 스프라이트. 처음에는 맨몸(장비 없음)이고, weaponId를 주면 손에 무기를 들어요.
+// 도트 용사 스프라이트. 기본 모습은 투구와 갑옷을 입은 용사이고, 무기는 뽑기로 얻어야 들 수 있어요.
+// weaponId를 주면 오른손 옆에 그 무기를 그려요.
 // 색을 바꾸려면 PALETTE, 모양을 바꾸려면 BODY를 고치세요.
 import { itemById, WEAPON_SPRITES } from "@/lib/gacha";
 
 const PALETTE: Record<string, string> = {
-  h: "#6b4226", // 머리카락
-  k: "#1b2430", // 눈
-  s: "#f5c7a0", // 피부
-  t: "#6aa84f", // 옷
-  T: "#4c8636", // 어두운 옷(허리띠)
-  p: "#7a5c3b", // 바지
-  n: "#3b2a1a", // 신발
+  r: "#d9363e", // 투구 깃털
+  k: "#1b2430", // 윤곽선
+  h: "#9aa5b1", // 투구
+  s: "#f5c7a0", // 얼굴
+  b: "#2f6fd0", // 갑옷
+  B: "#1d4a96", // 어두운 갑옷
+  y: "#f2b705", // 금장식
+  n: "#7a4b2a", // 가죽
 };
 
 const BODY = [
-  "..hhhh..",
-  ".hhhhhh.",
-  ".hskksh.",
-  ".ssssss.",
-  "..ssss..",
-  ".tttttt.",
-  "stttttts",
-  ".tttttt.",
-  ".tTTTTt.",
-  ".pppppp.",
-  ".pp..pp.",
-  ".nn..nn.",
-  ".nn..nn.",
+  "....rr......",
+  "...kkkk.....",
+  "..khhhhk....",
+  "..ksksskk...",
+  "..kssssk....",
+  "..kbbbbbk...",
+  ".kbbyybbbk..",
+  ".kbbbbbbbk..",
+  "..kbbbbbk...",
+  "..kBBkBBk...",
+  "..kBBkBBk...",
+  "..knnknnk...",
+  "..kkk.kkk...",
 ];
 
-const W = 16; // 전체 폭(몸 8칸 + 양옆 여백)
+const W = 14; // 전체 폭(몸 12칸 + 무기 자리)
 const H = 13;
-const PAD = 4;
-const WEAPON_X = PAD + 7; // 오른손 위치 바로 옆에 무기를 붙여요
+const PAD = 1; // 왼쪽 여백
+const WEAPON_X = PAD + 10; // 오른손 바로 옆에 무기를 붙여요
 
 const WEAPON_PALETTE = { g: "#7a4b2a", c: "#f2b705", s: "#e8eef5" } as const;
 
