@@ -6,8 +6,28 @@ export type ScenarioKey = "deposit" | "savings" | "invest";
 /** 시나리오별 연 수익률(%) 가정값 */
 export type Rates = Record<ScenarioKey, number>;
 
+/** 모험 성향: 위험(원금 손실 가능)을 얼마나 감수할지 */
+export type RiskStyle = "safe" | "mid" | "bold";
+/** 지금까지의 저축 실력 */
+export type Habit = "beginner" | "mid" | "pro";
+/** 가장 큰 적 (응원 요정의 말투를 정해요) */
+export type Enemy = "will" | "knowledge" | "income" | "spending";
+/** 직업 */
+export type Job = "worker" | "jobseeker" | "student" | "freelancer" | "etc";
+
 /** 시작 설정 화면에서 입력하는 값 */
 export interface Settings {
+  // --- 퀘스트 설문에서 받는 값 ---
+  name: string; // 용사 이름(닉네임)
+  job: Job; // 직업
+  fixedExpense: number; // 월 고정 지출
+  hasDebt: boolean; // 빚이 있는지
+  debtMonthly: number; // 빚 월 상환액
+  riskStyle: RiskStyle; // 모험 성향
+  lockOk: boolean; // 돈을 한동안 묶어 둬도 되는지
+  habit: Habit; // 저축 습관
+  enemy: Enemy; // 가장 큰 적
+  // --- 계산에 쓰는 값 ---
   income: number; // 월 소득
   monthlySaving: number; // 월 저축 가능액
   current: number; // 현재 모은 금액
@@ -36,6 +56,15 @@ export const SCENARIO_LABEL: Record<ScenarioKey, string> = {
 export const DEFAULT_RATES: Rates = { deposit: 3, savings: 4, invest: 6 };
 
 export const DEFAULT_SETTINGS: Settings = {
+  name: "",
+  job: "worker",
+  fixedExpense: 80,
+  hasDebt: false,
+  debtMonthly: 0,
+  riskStyle: "mid",
+  lockOk: true,
+  habit: "beginner",
+  enemy: "spending",
   income: 250,
   monthlySaving: 100,
   current: 0,
