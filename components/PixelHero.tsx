@@ -1,7 +1,9 @@
 // 도트 용사 스프라이트. 기본 모습은 투구와 갑옷을 입은 용사이고, 무기는 뽑기로 얻어야 들 수 있어요.
-// weaponId를 주면 오른손 옆에 그 무기를 그려요.
+// weaponId를 주면 오른손 옆에 그 무기(20x20 도트)를 그려요.
+// 용사 한 칸 = 2x2 좌표, 무기 한 칸 = 1x1 좌표로 그려서 무기가 손에 쥐어진 크기로 보여요.
 // 색을 바꾸려면 PALETTE, 모양을 바꾸려면 BODY를 고치세요.
-import { itemById, WEAPON_SPRITES } from "@/lib/gacha";
+import WeaponSprite, { spritePaths } from "./WeaponSprite";
+import { itemById } from "@/lib/gacha";
 
 const PALETTE: Record<string, string> = {
   r: "#d9363e", // 투구 깃털
@@ -30,62 +32,55 @@ const BODY = [
   "..kkk.kkk...",
 ];
 
-const W = 14; // 전체 폭(몸 12칸 + 무기 자리)
-const H = 13;
-const PAD = 1; // 왼쪽 여백
-const WEAPON_X = PAD + 10; // 오른손 바로 옆에 무기를 붙여요
+const CELL = 2; // 용사 한 칸의 좌표 크기
+const PAD = 2; // 왼쪽 여백(칸)
+const TOP = 4; // 위쪽 여백(좌표) - 무기가 머리보다 위로 올라갈 수 있어요
+const BODY_W = (PAD + 12) * CELL; // 용사만 있을 때 폭
+const WIDE_W = BODY_W + 20 + 2; // 무기 자리까지 포함한 폭
+const H = 13 * CELL + TOP;
+const WEAPON_X = (PAD + 10) * CELL + 2; // 오른손 바로 옆
+const WEAPON_Y = TOP + 6 * CELL - 15; // 무기 손잡이가 손 높이에 오도록
 
-const WEAPON_PALETTE = { g: "#7a4b2a", c: "#f2b705", s: "#e8eef5" } as const;
-
-/** 무기 도트 칸들 (공용). originX/Y에서 시작해서 그려요. */
-function weaponRects(weaponId: string, originX: number, originY: number) {
-  const item = itemById(weaponId);
-  if (!item) return null;
-  const sprite = WEAPON_SPRITES[item.type];
-  return sprite.flatMap((row, y) =>
-    [...row].map((c, x) => {
-      if (c === ".") return null;
-      const fill = c === "a" ? item.color : WEAPON_PALETTE[c as keyof typeof WEAPON_PALETTE];
-      return <rect key={`w${x}-${y}`} x={originX + x} y={originY + y} width="1" height="1" fill={fill} />;
-    })
-  );
+interface Props {
+  size?: number; // 용사 한 칸의 화면 크기(px)
+  weaponId?: string | null;
+  /** 무기가 없어도 무기 자리를 비워 둬서, 장착할 때 용사 위치가 움직이지 않게 해요 */
+  reserveWeapon?: boolean;
 }
 
-export default function PixelHero({ size = 6, weaponId }: { size?: number; weaponId?: string | null }) {
+export default function PixelHero({ size = 6, weaponId, reserveWeapon = false }: Props) {
+  const item = itemById(weaponId);
+  const w = item || reserveWeapon ? WIDE_W : BODY_W;
+  const unit = size / CELL; // 좌표 1칸의 화면 크기
   return (
     <svg
-      width={W * size}
-      height={H * size}
-      viewBox={`0 0 ${W} ${H}`}
+      width={w * unit}
+      height={H * unit}
+      viewBox={`0 0 ${w} ${H}`}
       shapeRendering="crispEdges"
       role="img"
-      aria-label="도트 용사"
+      aria-label={item ? `도트 용사 (${item.name} 장착)` : "도트 용사"}
     >
       {BODY.flatMap((row, y) =>
         [...row].map((c, x) =>
-          PALETTE[c] ? <rect key={`${x}-${y}`} x={PAD + x} y={y} width="1" height="1" fill={PALETTE[c]} /> : null
+          PALETTE[c] ? (
+            <rect key={`${x}-${y}`} x={(PAD + x) * CELL} y={TOP + y * CELL} width={CELL} height={CELL} fill={PALETTE[c]} />
+          ) : null
         )
       )}
-      {weaponId ? weaponRects(weaponId, WEAPON_X, 0) : null}
+      {item && (
+        <g transform={`translate(${WEAPON_X} ${WEAPON_Y})`}>
+          {spritePaths(item).map((p) => (
+            <path key={p.color} d={p.d} fill={p.color} />
+          ))}
+        </g>
+      )}
     </svg>
   );
 }
 
-/** 무기만 따로 보여 주는 아이콘 (장비 목록, 뽑기 결과용) */
-export function WeaponIcon({ itemId, size = 6, dim = false }: { itemId: string; size?: number; dim?: boolean }) {
+/** 무기만 따로 보여 주는 아이콘 (옛 이름 호환용). 새 코드는 WeaponSprite를 바로 쓰세요. */
+export function WeaponIcon({ itemId, size = 6 }: { itemId: string; size?: number }) {
   const item = itemById(itemId);
-  if (!item) return null;
-  return (
-    <svg
-      width={3 * size}
-      height={9 * size}
-      viewBox="0 0 3 9"
-      shapeRendering="crispEdges"
-      role="img"
-      aria-label={item.name}
-      style={dim ? { filter: "brightness(0)", opacity: 0.25 } : undefined}
-    >
-      {weaponRects(itemId, 0, 0)}
-    </svg>
-  );
+  return item ? <WeaponSprite item={item} size={size} /> : null;
 }

@@ -5,6 +5,7 @@ import OpeningStory from "@/components/OpeningStory";
 import EquippedHero from "@/components/EquippedHero";
 import QuestForm from "@/components/QuestForm";
 import { heroClass } from "@/lib/hero";
+import { itemById, RARITY_COLOR, RARITY_LABEL } from "@/lib/gacha";
 import { formatMan } from "@/lib/format";
 import { useHydrated, useStored, DRAFT_KEY, SETTINGS_KEY } from "@/lib/storage";
 import { useGacha } from "@/lib/useGacha";
@@ -15,7 +16,8 @@ type Draft = { s: Settings; step: number };
 /** 설문을 끝낸 사람이 보는 홈 화면 */
 function Home({ saved }: { saved: Settings }) {
   const hero = heroClass(saved);
-  const { tickets } = useGacha();
+  const { tickets, state } = useGacha();
+  const weapon = itemById(state.equipped);
   const rows: [string, string][] = [
     ["목표", formatMan(saved.goal)],
     ["매달 저축", formatMan(saved.monthlySaving)],
@@ -24,12 +26,26 @@ function Home({ saved }: { saved: Settings }) {
   ];
   return (
     <div className="space-y-4">
-      <div className="pixel-box flex items-center gap-3 p-4">
-        <EquippedHero size={5} />
-        <div>
-          <p className="text-sm text-ink/60">어서 와요, {saved.name || "용사"}!</p>
-          <p className="text-lg font-bold">{hero.title}</p>
-          <p className="mt-1 text-xs text-ink/70">{hero.desc}</p>
+      <div className="pixel-box p-4">
+        <div className="flex items-center gap-3">
+          <EquippedHero size={4} />
+          <div>
+            <p className="text-sm text-ink/60">어서 와요, {saved.name || "용사"}!</p>
+            <p className="text-lg font-bold">{hero.title}</p>
+            <p className="mt-1 text-xs text-ink/70">{hero.desc}</p>
+          </div>
+        </div>
+        <div className="mt-3 border-t-4 border-ink/10 pt-3 text-sm">
+          {weapon ? (
+            <>
+              <p className="font-bold" style={{ color: RARITY_COLOR[weapon.rarity] }}>
+                [{RARITY_LABEL[weapon.rarity]}] {weapon.name} <span className="text-xs font-normal text-ink/60">· {weapon.stat}</span>
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-ink/80">{weapon.desc}</p>
+            </>
+          ) : (
+            <p className="text-xs text-ink/70">장착한 무기가 없어요. 뽑기 탭에서 얻어 보세요!</p>
+          )}
         </div>
       </div>
 
