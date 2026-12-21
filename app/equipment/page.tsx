@@ -73,7 +73,7 @@ export default function EquipmentPage() {
                     onClick={n > 0 ? () => setState({ ...state, equipped: on ? null : item.id }) : undefined}
                   >
                     <div className="mx-2.5 mt-2 text-xs font-bold">
-                      {n === 0 ? "미획득" : on ? "✅ 장착중 (눌러서 해제)" : `보유 ${n}개 · 눌러서 장착`}
+                      {n === 0 ? "미획득" : on ? "▶ 장착중 (눌러서 해제)" : `보유 ${n}개 · 눌러서 장착`}
                     </div>
                   </RarityCard>
                 </li>
