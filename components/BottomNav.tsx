@@ -9,6 +9,8 @@ const TABS = [
   { href: "/", label: "홈" },
   { href: "/result", label: "계산 결과" },
   { href: "/progress", label: "진척도" },
+  { href: "/equipment", label: "장비" },
+  { href: "/gacha", label: "뽑기" },
 ];
 
 export default function BottomNav() {
@@ -24,7 +26,7 @@ export default function BottomNav() {
         <Link
           key={t.href}
           href={t.href}
-          className={`flex flex-1 items-center justify-center text-sm font-medium ${
+          className={`flex flex-1 items-center justify-center text-xs font-medium ${
             path === t.href ? "bg-yellow-300 font-bold text-ink" : "text-gray-500"
           }`}
         >

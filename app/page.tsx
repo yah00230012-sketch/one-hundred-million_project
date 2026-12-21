@@ -2,11 +2,12 @@
 // 설문 전: 오프닝 → 퀘스트 설문만 보여요. 설문 후: 홈 화면(탭으로 결과/진척도 이동)
 import { useState } from "react";
 import OpeningStory from "@/components/OpeningStory";
-import PixelHero from "@/components/PixelHero";
+import EquippedHero from "@/components/EquippedHero";
 import QuestForm from "@/components/QuestForm";
 import { heroClass } from "@/lib/hero";
 import { formatMan } from "@/lib/format";
 import { useHydrated, useStored, DRAFT_KEY, SETTINGS_KEY } from "@/lib/storage";
+import { useGacha } from "@/lib/useGacha";
 import { DEFAULT_SETTINGS, SCENARIO_LABEL, type Settings } from "@/lib/types";
 
 type Draft = { s: Settings; step: number };
@@ -14,6 +15,7 @@ type Draft = { s: Settings; step: number };
 /** 설문을 끝낸 사람이 보는 홈 화면 */
 function Home({ saved }: { saved: Settings }) {
   const hero = heroClass(saved);
+  const { tickets } = useGacha();
   const rows: [string, string][] = [
     ["목표", formatMan(saved.goal)],
     ["매달 저축", formatMan(saved.monthlySaving)],
@@ -23,7 +25,7 @@ function Home({ saved }: { saved: Settings }) {
   return (
     <div className="space-y-4">
       <div className="pixel-box flex items-center gap-3 p-4">
-        <PixelHero size={4} />
+        <EquippedHero size={5} />
         <div>
           <p className="text-sm text-ink/60">어서 와요, {saved.name || "용사"}!</p>
           <p className="text-lg font-bold">{hero.title}</p>
@@ -43,7 +45,12 @@ function Home({ saved }: { saved: Settings }) {
         </dl>
       </div>
 
-      <p className="text-center text-sm text-ink/60">아래 탭에서 계산 결과와 진척도를 확인해요.</p>
+      <div className="pixel-box bg-yellow-100 p-4 text-sm">
+        <p className="font-bold">🎟 뽑기권 {tickets}장</p>
+        <p className="mt-1 text-xs text-ink/70">
+          한 달 저축액이 목표({formatMan(saved.monthlySaving)})를 넘기면 뽑기권을 받아요. 뽑기 탭에서 무기를 뽑고 장비 탭에서 장착하세요!
+        </p>
+      </div>
     </div>
   );
 }
