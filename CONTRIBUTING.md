@@ -11,6 +11,16 @@
 - localStorage 접근은 `lib/storage.ts`의 `useStored`를 통해서만 합니다.
 - 푸터의 "투자 조언이 아닌 계산 도구" 안내 문구는 지우지 않습니다.
 
+## 도트 용사 디자인 규칙
+앱 전체가 도트(픽셀) 테마입니다. 새 화면과 컴포넌트도 아래 규칙을 지켜 주세요.
+- 카드/박스는 `pixel-box`, 버튼은 `pixel-btn`을 붙여 씁니다. (정의: `app/globals.css`)
+- 모서리는 자동으로 각지게 나옵니다. `rounded-*`를 써도 되지만 둥글게 보이게 하려는 시도는 하지 않아요.
+- 색은 `ink`(진한 글자/테두리), `sky`(하늘), `grass`(풀밭)를 쓰고, 새 색이 필요하면 `globals.css`의 `@theme`에 추가합니다.
+- 글꼴은 갈무리(`font-sans`)로 통일되어 있으니 글꼴을 따로 지정하지 않습니다.
+- 그림/아이콘은 도트로 그립니다. 용사는 `components/PixelHero.tsx`의 `ROWS`/`PALETTE`를 고치면 모양과 색이 바뀝니다.
+- 테두리는 4px, 그림자는 흐림 없이 단단하게(`box-shadow: 4px 4px 0`) 유지합니다.
+- 디자인 공통 파일(`globals.css`, `layout.tsx`, `PixelHeader`, `PixelHero`)은 A가 관리합니다. 바꾸고 싶으면 A에게 먼저 말해 주세요.
+
 ## 폴더 역할
 - `app/` 화면(라우트), `components/` 공용 UI, `lib/` 계산·포맷·저장 로직
 
