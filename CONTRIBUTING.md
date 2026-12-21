@@ -25,7 +25,7 @@
 | **A: 설문 + 공통** | `feature/survey` | `app/page.tsx`, `components/MoneyInput.tsx`, `app/layout.tsx`, `app/globals.css`, `components/BottomNav.tsx`, `components/Footer.tsx`, `lib/types.ts` |
 | **B: 설문 이후 화면** | `feature/screens` | `app/result/`, `app/progress/`, `components/Milestones.tsx`, `ProgressBar.tsx`, `AccumChart.tsx`, `lib/calc.ts`, `lib/format.ts` |
 
-(담당자: A = ________, B = ________)
+(담당자: A = 나(저장소 주인), B = 팀원)
 
 규칙
 1. 자기 담당 파일만 수정합니다. 남의 파일을 고쳐야 하면 먼저 말하고 작은 PR로 따로 올립니다.
