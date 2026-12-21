@@ -5,7 +5,7 @@ import MoneyInput from "./MoneyInput";
 import PixelHero from "./PixelHero";
 import { freeMoney, recommendScenario } from "@/lib/hero";
 import { ENEMY_LABEL, HABIT_LABEL, JOB_LABEL, RISK_LABEL } from "@/lib/story";
-import type { Settings } from "@/lib/types";
+import { GOAL_AMOUNT, type Settings } from "@/lib/types";
 
 type Choice<T extends string> = { value: T; label: string };
 const toChoices = <T extends string>(o: Record<T, string>) =>
@@ -178,7 +178,7 @@ export default function QuestForm({ initial, initialStep = 0, onSave, onDraft }:
     if (!cur.ok) return;
     if (!last) return setStep(step + 1);
     // 마지막: 답변으로 시나리오를 추천해서 저장
-    onSave({ ...s, name: s.name.trim(), periodMode: "years", scenario: recommendScenario(s) });
+    onSave({ ...s, goal: GOAL_AMOUNT, name: s.name.trim(), periodMode: "years", scenario: recommendScenario(s) });
   };
 
   return (
