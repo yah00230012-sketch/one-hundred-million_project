@@ -2,257 +2,115 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>우주선 3D 게임</title>
+  <!-- 휴대폰 화면 크기에 맞추는 설정 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>내 할 일</title>
   <style>
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: sans-serif; color: #fff; }
-    #hud { position: fixed; top: 12px; left: 16px; font-size: 20px; text-shadow: 0 0 6px #0af; pointer-events: none; }
-    #msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-           text-align: center; background: rgba(0,0,0,.55); font-size: 22px; line-height: 1.6; }
-    #msg h1 { font-size: 44px; margin: 0 0 12px; color: #6cf; }
-    #msg.hidden { display: none; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: -apple-system, "Noto Sans KR", sans-serif; background: #f3f4f8; color: #222;
+           padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+    header { background: #4f46e5; color: #fff; padding: 20px 16px 16px; }
+    header h1 { margin: 0; font-size: 24px; }
+    #count { margin-top: 4px; opacity: .85; font-size: 14px; }
+    main { max-width: 560px; margin: 0 auto; padding: 12px; }
+    form { display: flex; gap: 8px; margin-bottom: 12px; }
+    input { flex: 1; font-size: 18px; padding: 14px; border: 2px solid #d9dbe6; border-radius: 12px; min-width: 0; }
+    input:focus { outline: none; border-color: #4f46e5; }
+    button { font-size: 18px; border: 0; border-radius: 12px; cursor: pointer; }
+    form button { background: #4f46e5; color: #fff; padding: 0 20px; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 12px; padding: 6px 6px 6px 14px;
+         margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); min-height: 56px; }
+    li .text { flex: 1; font-size: 18px; word-break: break-all; padding: 10px 0; }
+    li.done .text { text-decoration: line-through; color: #9aa0b4; }
+    .check { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #4f46e5; background: #fff; padding: 0;
+             font-size: 16px; color: #fff; flex-shrink: 0; }
+    li.done .check { background: #4f46e5; }
+    .del { background: transparent; color: #e11d48; width: 48px; height: 48px; font-size: 22px; }
+    .empty { text-align: center; color: #9aa0b4; margin-top: 40px; }
+    #clear { width: 100%; margin-top: 8px; padding: 14px; background: #e5e7f0; color: #555; }
   </style>
-  <!-- Three.js 라이브러리를 인터넷에서 불러오는 설정 -->
-  <script type="importmap">
-    { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
-  </script>
 </head>
 <body>
-  <div id="hud">점수: 0 &nbsp; 목숨: 3</div>
-  <div id="msg">
-    <h1>🚀 우주선 3D 게임</h1>
-    <div>방향키 / WASD : 이동<br>스페이스바 : 레이저 발사<br>운석을 피하고 부수세요!</div>
-    <p><b>Enter</b> 를 눌러 시작</p>
-  </div>
+  <header>
+    <h1>📝 내 할 일</h1>
+    <div id="count"></div>
+  </header>
 
-  <script type="module">
-    import * as THREE from 'three';
+  <main>
+    <form id="form">
+      <input id="input" placeholder="할 일을 입력하세요" autocomplete="off" />
+      <button type="submit">추가</button>
+    </form>
+    <ul id="list"></ul>
+    <p class="empty" id="empty">아직 할 일이 없어요 🎉</p>
+    <button id="clear" hidden>완료한 항목 모두 지우기</button>
+  </main>
 
-    // ───────── 1. 기본 세팅: 장면(scene), 카메라, 렌더러 ─────────
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x000010, 40, 120);   // 멀리 있는 물체가 어둡게 사라지는 효과
+  <script>
+    // ───────── 1. 저장된 데이터 불러오기 ─────────
+    // localStorage = 브라우저 안의 작은 저장 공간. 앱을 닫아도 남아 있어요.
+    const KEY = 'my-todos';
+    let todos = JSON.parse(localStorage.getItem(KEY) || '[]');
 
-    const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
-    camera.position.set(0, 3, 10);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    document.body.appendChild(renderer.domElement);
-
-    addEventListener('resize', () => {   // 창 크기가 바뀌면 화면도 맞춰줌
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
-    });
-
-    // 조명
-    scene.add(new THREE.AmbientLight(0x6070a0, 1.2));
-    const sun = new THREE.DirectionalLight(0xffffff, 2);
-    sun.position.set(5, 10, 7);
-    scene.add(sun);
-
-    // ───────── 2. 별 배경 ─────────
-    const starPos = [];
-    for (let i = 0; i < 1500; i++) {
-      starPos.push((Math.random() - 0.5) * 200, (Math.random() - 0.5) * 120, -Math.random() * 200 + 20);
-    }
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.3 }));
-    scene.add(stars);
-
-    // ───────── 3. 우주선 만들기 (도형을 조립) ─────────
-    const ship = new THREE.Group();
-    const body = new THREE.Mesh(
-      new THREE.ConeGeometry(0.6, 2.4, 8),
-      new THREE.MeshStandardMaterial({ color: 0x66ccff, metalness: 0.6, roughness: 0.3 })
-    );
-    body.rotation.x = -Math.PI / 2;           // 뾰족한 끝이 앞(-z)을 향하게
-    ship.add(body);
-    const wings = new THREE.Mesh(
-      new THREE.BoxGeometry(3, 0.1, 0.9),
-      new THREE.MeshStandardMaterial({ color: 0x3377cc, metalness: 0.5, roughness: 0.4 })
-    );
-    wings.position.z = 0.5;
-    ship.add(wings);
-    const engine = new THREE.Mesh(
-      new THREE.SphereGeometry(0.28, 12, 12),
-      new THREE.MeshBasicMaterial({ color: 0xff8833 })
-    );
-    engine.position.z = 1.3;
-    ship.add(engine);
-    scene.add(ship);
-
-    // ───────── 4. 게임 상태 ─────────
-    const LIMIT_X = 9, LIMIT_Y = 5;           // 우주선이 움직일 수 있는 범위
-    let score, lives, running = false, invincible = 0, shootCooldown = 0, spawnTimer = 0;
-    const asteroids = [];
-    const lasers = [];
-    const sparks = [];
-    const keys = {};
-
-    addEventListener('keydown', e => {
-      keys[e.code] = true;
-      if (e.code === 'Space') e.preventDefault();
-      if (e.code === 'Enter' && !running) startGame();
-    });
-    addEventListener('keyup', e => { keys[e.code] = false; });
-
-    const hud = document.getElementById('hud');
-    const msg = document.getElementById('msg');
-    const updateHud = () => { hud.innerHTML = `점수: ${score} &nbsp; 목숨: ${'❤️'.repeat(lives)}`; };
-
-    function startGame() {
-      [...asteroids, ...lasers, ...sparks].forEach(o => scene.remove(o.mesh));
-      asteroids.length = lasers.length = sparks.length = 0;
-      score = 0; lives = 3; invincible = 0; spawnTimer = 0;
-      ship.position.set(0, 0, 0);
-      running = true;
-      msg.classList.add('hidden');
-      updateHud();
+    // ───────── 2. 저장하는 함수 ─────────
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(todos));
     }
 
-    function gameOver() {
-      running = false;
-      msg.innerHTML = `<h1>게임 오버</h1><div>최종 점수: ${score}</div><p><b>Enter</b> 를 눌러 다시 시작</p>`;
-      msg.classList.remove('hidden');
-    }
+    // ───────── 3. 화면에 그리는 함수 ─────────
+    const list = document.getElementById('list');
+    const empty = document.getElementById('empty');
+    const count = document.getElementById('count');
+    const clearBtn = document.getElementById('clear');
 
-    // ───────── 5. 운석 / 레이저 / 폭발 효과 만들기 ─────────
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x998877, roughness: 0.9, flatShading: true });
-    function spawnAsteroid() {
-      const size = 0.8 + Math.random() * 1.4;
-      const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 0), rockMat);
-      mesh.position.set((Math.random() - 0.5) * 2 * LIMIT_X, (Math.random() - 0.5) * 2 * LIMIT_Y, -100);
-      scene.add(mesh);
-      asteroids.push({
-        mesh, size,
-        speed: 18 + Math.random() * 10 + score * 0.05,   // 점수가 오를수록 빨라짐
-        spin: new THREE.Vector3(Math.random(), Math.random(), Math.random()).multiplyScalar(2)
+    function render() {
+      list.innerHTML = '';
+      todos.forEach(todo => {
+        const li = document.createElement('li');
+        if (todo.done) li.classList.add('done');
+
+        const check = document.createElement('button');
+        check.className = 'check';
+        check.textContent = todo.done ? '✓' : '';
+        check.onclick = () => { todo.done = !todo.done; save(); render(); };   // 터치하면 완료 토글
+
+        const text = document.createElement('span');
+        text.className = 'text';
+        text.textContent = todo.text;      // textContent: 입력한 글자를 안전하게 표시
+        text.onclick = check.onclick;
+
+        const del = document.createElement('button');
+        del.className = 'del';
+        del.textContent = '🗑';
+        del.onclick = () => { todos = todos.filter(t => t.id !== todo.id); save(); render(); };
+
+        li.append(check, text, del);
+        list.appendChild(li);
       });
+
+      const left = todos.filter(t => !t.done).length;
+      count.textContent = `남은 할 일 ${left}개 / 전체 ${todos.length}개`;
+      empty.hidden = todos.length > 0;
+      clearBtn.hidden = !todos.some(t => t.done);
     }
 
-    const laserGeo = new THREE.BoxGeometry(0.12, 0.12, 1.6);
-    const laserMat = new THREE.MeshBasicMaterial({ color: 0xff3355 });
-    function shoot() {
-      const mesh = new THREE.Mesh(laserGeo, laserMat);
-      mesh.position.copy(ship.position);
-      mesh.position.z -= 1.5;
-      scene.add(mesh);
-      lasers.push({ mesh });
-    }
+    // ───────── 4. 추가 / 정리 버튼 ─────────
+    document.getElementById('form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('input');
+      const text = input.value.trim();
+      if (!text) return;
+      todos.unshift({ id: Date.now(), text, done: false });   // 맨 위에 추가
+      input.value = '';
+      save();
+      render();
+    });
 
-    function explode(pos, color = 0xffaa33) {
-      for (let i = 0; i < 14; i++) {
-        const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), new THREE.MeshBasicMaterial({ color }));
-        mesh.position.copy(pos);
-        scene.add(mesh);
-        sparks.push({ mesh, life: 0.7, vel: new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(14) });
-      }
-    }
+    clearBtn.onclick = () => { todos = todos.filter(t => !t.done); save(); render(); };
 
-    function remove(list, i) { scene.remove(list[i].mesh); list.splice(i, 1); }
-
-    // ───────── 6. 매 프레임 실행되는 게임 루프 ─────────
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);   // 지난 프레임 이후 흐른 시간(초)
-
-      // 별이 뒤로 흘러가는 느낌
-      stars.position.z += dt * 15;
-      if (stars.position.z > 100) stars.position.z = 0;
-
-      if (running) {
-        // 이동
-        const speed = 12;
-        let dx = 0, dy = 0;
-        if (keys.ArrowLeft || keys.KeyA) dx -= 1;
-        if (keys.ArrowRight || keys.KeyD) dx += 1;
-        if (keys.ArrowUp || keys.KeyW) dy += 1;
-        if (keys.ArrowDown || keys.KeyS) dy -= 1;
-        ship.position.x = THREE.MathUtils.clamp(ship.position.x + dx * speed * dt, -LIMIT_X, LIMIT_X);
-        ship.position.y = THREE.MathUtils.clamp(ship.position.y + dy * speed * dt, -LIMIT_Y, LIMIT_Y);
-        // 이동 방향으로 살짝 기울이기
-        ship.rotation.z = THREE.MathUtils.lerp(ship.rotation.z, -dx * 0.5, 0.15);
-        ship.rotation.x = THREE.MathUtils.lerp(ship.rotation.x, dy * 0.25, 0.15);
-
-        // 발사
-        shootCooldown -= dt;
-        if (keys.Space && shootCooldown <= 0) { shoot(); shootCooldown = 0.2; }
-
-        // 운석 생성
-        spawnTimer -= dt;
-        if (spawnTimer <= 0) { spawnAsteroid(); spawnTimer = Math.max(0.35, 1 - score * 0.003); }
-
-        // 무적 시간 동안 깜빡임
-        invincible = Math.max(0, invincible - dt);
-        ship.visible = invincible <= 0 || Math.floor(invincible * 10) % 2 === 0;
-
-        // 레이저 이동
-        for (let i = lasers.length - 1; i >= 0; i--) {
-          lasers[i].mesh.position.z -= 80 * dt;
-          if (lasers[i].mesh.position.z < -110) remove(lasers, i);
-        }
-
-        // 운석 이동 + 충돌 검사
-        for (let i = asteroids.length - 1; i >= 0; i--) {
-          const a = asteroids[i];
-          a.mesh.position.z += a.speed * dt;
-          a.mesh.rotation.x += a.spin.x * dt;
-          a.mesh.rotation.y += a.spin.y * dt;
-
-          // 레이저와 부딪혔나? (거리가 가까우면 충돌로 판정)
-          let destroyed = false;
-          for (let j = lasers.length - 1; j >= 0; j--) {
-            if (a.mesh.position.distanceTo(lasers[j].mesh.position) < a.size + 0.5) {
-              remove(lasers, j);
-              destroyed = true;
-              break;
-            }
-          }
-          if (destroyed) {
-            explode(a.mesh.position);
-            score += 10;
-            remove(asteroids, i);
-            updateHud();
-            continue;
-          }
-
-          // 우주선과 부딪혔나?
-          if (invincible <= 0 && a.mesh.position.distanceTo(ship.position) < a.size + 0.8) {
-            explode(a.mesh.position, 0xff3333);
-            remove(asteroids, i);
-            lives--;
-            invincible = 2;
-            updateHud();
-            if (lives <= 0) { explode(ship.position, 0x66ccff); gameOver(); }
-            continue;
-          }
-
-          // 화면 뒤로 지나가면 제거
-          if (a.mesh.position.z > 15) remove(asteroids, i);
-        }
-      }
-
-      // 폭발 파편 (게임 오버 후에도 계속 움직임)
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i];
-        s.mesh.position.addScaledVector(s.vel, dt);
-        s.life -= dt;
-        if (s.life <= 0) remove(sparks, i);
-      }
-
-      // 카메라가 우주선을 부드럽게 따라감
-      camera.position.x = THREE.MathUtils.lerp(camera.position.x, ship.position.x * 0.6, 0.08);
-      camera.position.y = THREE.MathUtils.lerp(camera.position.y, ship.position.y * 0.6 + 3, 0.08);
-      camera.lookAt(ship.position.x * 0.3, ship.position.y * 0.3, -10);
-
-      renderer.render(scene, camera);
-    }
-    score = 0; lives = 3;
-    animate();
+    render();   // 처음 열 때 한 번 그리기
   </script>
 </body>
 </html>
