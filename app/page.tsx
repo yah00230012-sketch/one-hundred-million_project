@@ -1,57 +1,79 @@
 "use client";
-// 시작 화면: 오프닝 스토리 → 퀘스트식 설문 → 결과 화면
+// 홈 화면: 설문 전에는 오프닝 → 퀘스트, 설문 후에는 결과/진척도로 가는 메뉴
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import OpeningStory from "@/components/OpeningStory";
+import PixelHero from "@/components/PixelHero";
 import QuestForm from "@/components/QuestForm";
-import { useHydrated, useStored, SETTINGS_KEY } from "@/lib/storage";
+import { heroClass } from "@/lib/hero";
+import { useHydrated, useStored, DRAFT_KEY, SETTINGS_KEY } from "@/lib/storage";
 import { DEFAULT_SETTINGS, type Settings } from "@/lib/types";
 
-type Phase = "welcome" | "opening" | "quest";
+type Phase = "hub" | "opening" | "quest";
+type Draft = { s: Settings; step: number };
 
-function Start({ saved, onSave }: { saved: Settings | null; onSave: (s: Settings) => void }) {
-  const router = useRouter();
-  // 저장된 모험이 있으면 환영 화면, 없으면 바로 오프닝
-  const [phase, setPhase] = useState<Phase>(saved ? "welcome" : "opening");
-  // 예전 버전 저장값에 없는 항목은 기본값으로 채워요
-  const initial = { ...DEFAULT_SETTINGS, ...saved };
-
-  if (phase === "welcome") {
-    return (
-      <div className="space-y-4">
-        <div className="pixel-box p-5">
-          <p className="text-lg leading-relaxed">
-            어서 와요, {saved?.name || "용사"}! 모험을 이어서 할까요?
-          </p>
+function Hub({ saved, onEdit, onRestart }: { saved: Settings; onEdit: () => void; onRestart: () => void }) {
+  const hero = heroClass(saved);
+  return (
+    <div className="space-y-4">
+      <div className="pixel-box flex items-center gap-3 p-4">
+        <PixelHero size={4} />
+        <div>
+          <p className="text-sm text-ink/60">어서 와요, {saved.name || "용사"}!</p>
+          <p className="text-lg font-bold">{hero.title}</p>
         </div>
-        <button onClick={() => router.push("/result")} className="pixel-btn w-full bg-yellow-300 py-3 font-bold">
-          원정 계획서 보기 ▶
-        </button>
-        <button onClick={() => setPhase("quest")} className="pixel-btn w-full bg-white py-3">
+      </div>
+
+      <Link href="/result" className="pixel-btn block bg-yellow-300 p-4">
+        <span className="block text-lg font-bold">📜 계산 결과 ▶</span>
+        <span className="text-sm">원정 계획서와 예상 도착일을 봐요</span>
+      </Link>
+      <Link href="/progress" className="pixel-btn block bg-white p-4">
+        <span className="block text-lg font-bold">🗡️ 진척도 ▶</span>
+        <span className="text-sm">이번 달 모은 금화를 기록하고 확인해요</span>
+      </Link>
+
+      <div className="grid grid-cols-2 gap-3 pt-2">
+        <button onClick={onEdit} className="pixel-btn bg-white py-3 text-sm">
           답변 고치기
         </button>
-        <button onClick={() => setPhase("opening")} className="pixel-btn w-full bg-white py-3">
-          처음부터 다시 (오프닝 보기)
+        <button onClick={onRestart} className="pixel-btn bg-white py-3 text-sm">
+          오프닝 다시 보기
         </button>
       </div>
-    );
-  }
-  if (phase === "opening") return <OpeningStory onDone={() => setPhase("quest")} />;
-  return <QuestForm initial={initial} onSave={onSave} />;
+    </div>
+  );
 }
 
-export default function Home() {
-  const router = useRouter();
-  const hydrated = useHydrated();
-  const [saved, setSaved] = useStored<Settings | null>(SETTINGS_KEY, null);
-  if (!hydrated) return null;
+function Start({ saved, setSaved }: { saved: Settings | null; setSaved: (s: Settings) => void }) {
+  const [draft, setDraft] = useStored<Draft | null>(DRAFT_KEY, null);
+  // 끝낸 설문이 있으면 메뉴, 도중에 멈춘 설문이 있으면 이어서, 아니면 오프닝부터
+  const [phase, setPhase] = useState<Phase>(saved ? "hub" : draft ? "quest" : "opening");
+  // 예전 버전 저장값에 없는 항목은 기본값으로 채워요
+  const initial = { ...DEFAULT_SETTINGS, ...(saved ?? draft?.s) };
+
+  if (phase === "hub" && saved) {
+    return <Hub saved={saved} onEdit={() => setPhase("quest")} onRestart={() => setPhase("opening")} />;
+  }
+  if (phase === "opening") return <OpeningStory onDone={() => setPhase("quest")} />;
   return (
-    <Start
-      saved={saved}
+    <QuestForm
+      initial={initial}
+      initialStep={saved ? 0 : (draft?.step ?? 0)}
+      // 처음 하는 설문만 도중 저장해요. (이미 끝낸 설문을 고칠 때는 완료 전까지 저장값을 건드리지 않아요)
+      onDraft={saved ? undefined : (s, step) => setDraft({ s, step })}
       onSave={(s) => {
         setSaved(s);
-        router.push("/result");
+        setDraft(null);
+        setPhase("hub");
       }}
     />
   );
+}
+
+export default function Home() {
+  const hydrated = useHydrated();
+  const [saved, setSaved] = useStored<Settings | null>(SETTINGS_KEY, null);
+  if (!hydrated) return null;
+  return <Start saved={saved} setSaved={setSaved} />;
 }
