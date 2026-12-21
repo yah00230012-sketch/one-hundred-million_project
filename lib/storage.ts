@@ -60,3 +60,7 @@ export function useHydrated(): boolean {
 
 export const SETTINGS_KEY = "oneeok.settings";
 export const RECORDS_KEY = "oneeok.records";
+/** 설문 도중 저장(이어하기)용 키 */
+export const DRAFT_KEY = "oneeok.draft";
+/** 뽑기/장비 상태 저장 키 */
+export const GACHA_KEY = "oneeok.gacha";

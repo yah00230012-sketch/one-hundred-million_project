@@ -5,7 +5,7 @@ import MoneyInput from "./MoneyInput";
 import PixelHero from "./PixelHero";
 import { freeMoney, recommendScenario } from "@/lib/hero";
 import { ENEMY_LABEL, HABIT_LABEL, JOB_LABEL, RISK_LABEL } from "@/lib/story";
-import type { Settings } from "@/lib/types";
+import { GOAL_AMOUNT, type Settings } from "@/lib/types";
 
 type Choice<T extends string> = { value: T; label: string };
 const toChoices = <T extends string>(o: Record<T, string>) =>
@@ -37,10 +37,26 @@ function Choices<T extends string>({
   );
 }
 
-export default function QuestForm({ initial, onSave }: { initial: Settings; onSave: (s: Settings) => void }) {
+interface Props {
+  initial: Settings;
+  initialStep?: number;
+  onSave: (s: Settings) => void;
+  /** 답을 바꾸거나 단계를 옮길 때마다 불려요. 설문 도중 저장(이어하기)에 써요. */
+  onDraft?: (s: Settings, step: number) => void;
+}
+
+export default function QuestForm({ initial, initialStep = 0, onSave, onDraft }: Props) {
   const [s, setS] = useState<Settings>(initial);
-  const [step, setStep] = useState(0);
-  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((p) => ({ ...p, [k]: v }));
+  const [step, setStepState] = useState(initialStep);
+  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => {
+    const next = { ...s, [k]: v };
+    setS(next);
+    onDraft?.(next, step);
+  };
+  const setStep = (n: number) => {
+    setStepState(n);
+    onDraft?.(s, n);
+  };
   const who = s.name.trim() || "용사";
   const free = freeMoney(s);
 
@@ -162,7 +178,7 @@ export default function QuestForm({ initial, onSave }: { initial: Settings; onSa
     if (!cur.ok) return;
     if (!last) return setStep(step + 1);
     // 마지막: 답변으로 시나리오를 추천해서 저장
-    onSave({ ...s, name: s.name.trim(), periodMode: "years", scenario: recommendScenario(s) });
+    onSave({ ...s, goal: GOAL_AMOUNT, name: s.name.trim(), periodMode: "years", scenario: recommendScenario(s) });
   };
 
   return (

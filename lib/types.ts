@@ -31,7 +31,7 @@ export interface Settings {
   income: number; // 월 소득
   monthlySaving: number; // 월 저축 가능액
   current: number; // 현재 모은 금액
-  goal: number; // 목표 금액 (기본 10,000만원 = 1억)
+  goal: number; // 목표 금액 (항상 1억으로 고정)
   periodMode: "years" | "age"; // 목표 기간을 '년수'로 줄지 '나이'로 줄지
   years: number; // 목표 기간(년)
   currentAge: number; // 현재 나이
@@ -53,6 +53,9 @@ export const SCENARIO_LABEL: Record<ScenarioKey, string> = {
   invest: "투자",
 };
 
+/** 목표 금액은 1억으로 고정 (만원 단위) */
+export const GOAL_AMOUNT = 10000;
+
 export const DEFAULT_RATES: Rates = { deposit: 3, savings: 4, invest: 6 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -68,7 +71,7 @@ export const DEFAULT_SETTINGS: Settings = {
   income: 250,
   monthlySaving: 100,
   current: 0,
-  goal: 10000,
+  goal: GOAL_AMOUNT,
   periodMode: "years",
   years: 5,
   currentAge: 27,

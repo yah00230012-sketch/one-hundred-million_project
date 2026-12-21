@@ -1,8 +1,17 @@
 // 화면에 보여줄 글자 모양을 만드는 함수들
 
-/** 금액(만원)을 '1,234만원' 모양으로 바꿉니다. 소수는 반올림해요. */
+/**
+ * 금액(만원)을 읽기 쉬운 글자로 바꿉니다. 소수는 반올림해요.
+ * 1만원 이상 1억 미만: '1,234만원' / 1억 이상: '1억', '1억 2,345만원'
+ */
 export function formatMan(value: number): string {
   const n = Math.round(Number.isFinite(value) ? value : 0);
+  if (n >= 10000) {
+    const eok = Math.floor(n / 10000);
+    const rest = n % 10000;
+    const head = `${eok.toLocaleString("ko-KR")}억`;
+    return rest === 0 ? head : `${head} ${rest.toLocaleString("ko-KR")}만원`;
+  }
   return `${n.toLocaleString("ko-KR")}만원`;
 }
 

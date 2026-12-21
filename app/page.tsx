@@ -1,57 +1,99 @@
 "use client";
-// 시작 화면: 오프닝 스토리 → 퀘스트식 설문 → 결과 화면
+// 설문 전: 오프닝 → 퀘스트 설문만 보여요. 설문 후: 홈 화면(탭으로 결과/진척도 이동)
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import OpeningStory from "@/components/OpeningStory";
+import EquippedHero from "@/components/EquippedHero";
 import QuestForm from "@/components/QuestForm";
-import { useHydrated, useStored, SETTINGS_KEY } from "@/lib/storage";
-import { DEFAULT_SETTINGS, type Settings } from "@/lib/types";
+import { heroClass } from "@/lib/hero";
+import { itemById, RARITY_COLOR, RARITY_LABEL } from "@/lib/gacha";
+import { formatMan } from "@/lib/format";
+import { useHydrated, useStored, DRAFT_KEY, SETTINGS_KEY } from "@/lib/storage";
+import { useGacha } from "@/lib/useGacha";
+import { DEFAULT_SETTINGS, SCENARIO_LABEL, type Settings } from "@/lib/types";
 
-type Phase = "welcome" | "opening" | "quest";
+type Draft = { s: Settings; step: number };
 
-function Start({ saved, onSave }: { saved: Settings | null; onSave: (s: Settings) => void }) {
-  const router = useRouter();
-  // 저장된 모험이 있으면 환영 화면, 없으면 바로 오프닝
-  const [phase, setPhase] = useState<Phase>(saved ? "welcome" : "opening");
-  // 예전 버전 저장값에 없는 항목은 기본값으로 채워요
-  const initial = { ...DEFAULT_SETTINGS, ...saved };
-
-  if (phase === "welcome") {
-    return (
-      <div className="space-y-4">
-        <div className="pixel-box p-5">
-          <p className="text-lg leading-relaxed">
-            어서 와요, {saved?.name || "용사"}! 모험을 이어서 할까요?
-          </p>
+/** 설문을 끝낸 사람이 보는 홈 화면 */
+function Home({ saved }: { saved: Settings }) {
+  const hero = heroClass(saved);
+  const { tickets, state } = useGacha();
+  const weapon = itemById(state.equipped);
+  const rows: [string, string][] = [
+    ["목표", formatMan(saved.goal)],
+    ["매달 저축", formatMan(saved.monthlySaving)],
+    ["목표 기한", `${saved.years}년`],
+    ["시나리오", `${SCENARIO_LABEL[saved.scenario]} (연 ${saved.rates[saved.scenario]}%)`],
+  ];
+  return (
+    <div className="space-y-4">
+      <div className="pixel-box p-4">
+        <div className="flex items-center gap-3">
+          <EquippedHero size={4} />
+          <div>
+            <p className="text-sm text-ink/60">어서 와요, {saved.name || "용사"}!</p>
+            <p className="text-lg font-bold">{hero.title}</p>
+            <p className="mt-1 text-xs text-ink/70">{hero.desc}</p>
+          </div>
         </div>
-        <button onClick={() => router.push("/result")} className="pixel-btn w-full bg-yellow-300 py-3 font-bold">
-          원정 계획서 보기 ▶
-        </button>
-        <button onClick={() => setPhase("quest")} className="pixel-btn w-full bg-white py-3">
-          답변 고치기
-        </button>
-        <button onClick={() => setPhase("opening")} className="pixel-btn w-full bg-white py-3">
-          처음부터 다시 (오프닝 보기)
-        </button>
+        <div className="mt-3 border-t-4 border-ink/10 pt-3 text-sm">
+          {weapon ? (
+            <>
+              <p className="font-bold" style={{ color: RARITY_COLOR[weapon.rarity] }}>
+                [{RARITY_LABEL[weapon.rarity]}] {weapon.name} <span className="text-xs font-normal text-ink/60">· {weapon.stat}</span>
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-ink/80">{weapon.desc}</p>
+            </>
+          ) : (
+            <p className="text-xs text-ink/70">장착한 무기가 없어요. 뽑기 탭에서 얻어 보세요!</p>
+          )}
+        </div>
       </div>
-    );
-  }
-  if (phase === "opening") return <OpeningStory onDone={() => setPhase("quest")} />;
-  return <QuestForm initial={initial} onSave={onSave} />;
+
+      <div className="pixel-box p-4">
+        <p className="mb-2 font-bold">나의 원정 요약</p>
+        <dl className="space-y-1 text-sm">
+          {rows.map(([k, v]) => (
+            <div key={k} className="flex justify-between">
+              <dt className="text-ink/60">{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div className="pixel-box bg-yellow-100 p-4 text-sm">
+        <p className="font-bold">🎟 뽑기권 {tickets}장</p>
+        <p className="mt-1 text-xs text-ink/70">
+          한 달 저축액이 목표({formatMan(saved.monthlySaving)})이상이면 뽑기권을 받아요. 뽑기 탭에서 무기를 뽑고 장비 탭에서 장착하세요!
+        </p>
+      </div>
+    </div>
+  );
 }
 
-export default function Home() {
-  const router = useRouter();
-  const hydrated = useHydrated();
-  const [saved, setSaved] = useStored<Settings | null>(SETTINGS_KEY, null);
-  if (!hydrated) return null;
+/** 설문 전 화면 */
+function Quest({ setSaved }: { setSaved: (s: Settings) => void }) {
+  const [draft, setDraft] = useStored<Draft | null>(DRAFT_KEY, null);
+  // 도중에 멈춘 설문이 있으면 이어서, 없으면 오프닝부터
+  const [opening, setOpening] = useState(!draft);
+
+  if (opening) return <OpeningStory onDone={() => setOpening(false)} />;
   return (
-    <Start
-      saved={saved}
+    <QuestForm
+      initial={{ ...DEFAULT_SETTINGS, ...draft?.s }}
+      initialStep={draft?.step ?? 0}
+      onDraft={(s, step) => setDraft({ s, step })}
       onSave={(s) => {
         setSaved(s);
-        router.push("/result");
+        setDraft(null);
       }}
     />
   );
+}
+
+export default function Page() {
+  const hydrated = useHydrated();
+  const [saved, setSaved] = useStored<Settings | null>(SETTINGS_KEY, null);
+  if (!hydrated) return null;
+  return saved ? <Home saved={saved} /> : <Quest setSaved={setSaved} />;
 }
