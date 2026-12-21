@@ -44,7 +44,7 @@ export default function GachaPage() {
         <p className="text-sm text-ink/60">보유 뽑기권</p>
         <p className="text-3xl font-bold">🎟 {tickets}장</p>
         <p className="mt-2 text-xs leading-relaxed text-ink/70">
-          한 달 저축액이 목표 월 저축액({formatMan(settings.monthlySaving)})을 넘기면 뽑기권 1장!
+          한 달 저축액이 목표 월 저축액({formatMan(settings.monthlySaving)})이상이면 뽑기권 1장!
           지금까지 {earned}장 받았고 {state.used}장 썼어요.
         </p>
       </div>

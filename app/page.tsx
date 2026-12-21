@@ -48,7 +48,7 @@ function Home({ saved }: { saved: Settings }) {
       <div className="pixel-box bg-yellow-100 p-4 text-sm">
         <p className="font-bold">🎟 뽑기권 {tickets}장</p>
         <p className="mt-1 text-xs text-ink/70">
-          한 달 저축액이 목표({formatMan(saved.monthlySaving)})를 넘기면 뽑기권을 받아요. 뽑기 탭에서 무기를 뽑고 장비 탭에서 장착하세요!
+          한 달 저축액이 목표({formatMan(saved.monthlySaving)})이상이면 뽑기권을 받아요. 뽑기 탭에서 무기를 뽑고 장비 탭에서 장착하세요!
         </p>
       </div>
     </div>

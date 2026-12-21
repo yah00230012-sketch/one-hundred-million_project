@@ -61,11 +61,11 @@ export interface GachaState {
 export const EMPTY_GACHA: GachaState = { used: 0, owned: {}, equipped: null };
 
 /**
- * 뽑기권 규칙: 한 달 저축액이 '목표 월 저축액'을 넘기면 그 달에 뽑기권 1장!
+ * 뽑기권 규칙: 한 달 저축액이 '목표 월 저축액' 이상이면 그 달에 뽑기권 1장!
  * (같은 달 기록은 합쳐지므로 한 달에 최대 1장이에요.)
  */
 export function earnedTickets(s: Pick<Settings, "monthlySaving">, records: SavingRecord[]): number {
-  return records.filter((r) => r.amount > s.monthlySaving).length;
+  return records.filter((r) => r.amount > 0 && r.amount >= s.monthlySaving).length;
 }
 
 /** 쓸 수 있는 뽑기권 = 번 장수 - 쓴 장수 (기록을 지워 모자라져도 0 아래로 내려가지 않아요) */
