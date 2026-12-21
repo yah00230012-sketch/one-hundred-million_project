@@ -3,13 +3,15 @@
 import { useState } from "react";
 import OpeningStory from "@/components/OpeningStory";
 import EquippedHero from "@/components/EquippedHero";
+import PixelIcon from "@/components/PixelIcon";
+import Link from "next/link";
 import QuestForm from "@/components/QuestForm";
 import { heroClass } from "@/lib/hero";
 import { itemById, RARITY_COLOR, RARITY_LABEL } from "@/lib/gacha";
-import { formatMan } from "@/lib/format";
-import { useHydrated, useStored, DRAFT_KEY, SETTINGS_KEY } from "@/lib/storage";
+import { currentMonthKey, formatMan } from "@/lib/format";
+import { useHydrated, useStored, DRAFT_KEY, RECORDS_KEY, SETTINGS_KEY } from "@/lib/storage";
 import { useGacha } from "@/lib/useGacha";
-import { DEFAULT_SETTINGS, SCENARIO_LABEL, type Settings } from "@/lib/types";
+import { DEFAULT_SETTINGS, SCENARIO_LABEL, type SavingRecord, type Settings } from "@/lib/types";
 
 type Draft = { s: Settings; step: number };
 
@@ -18,6 +20,10 @@ function Home({ saved }: { saved: Settings }) {
   const hero = heroClass(saved);
   const { tickets, state } = useGacha();
   const weapon = itemById(state.equipped);
+  const [records] = useStored<SavingRecord[]>(RECORDS_KEY, []);
+  // 이번 달에 지금까지 모은 금액 (홈은 화면이 준비된 뒤에만 그려져서 오늘 날짜를 써도 돼요)
+  const thisMonth = records.filter((r) => r.month === currentMonthKey()).reduce((sum, r) => sum + r.amount, 0);
+  const reached = thisMonth >= saved.monthlySaving;
   const rows: [string, string][] = [
     ["목표", formatMan(saved.goal)],
     ["매달 저축", formatMan(saved.monthlySaving)],
@@ -49,6 +55,16 @@ function Home({ saved }: { saved: Settings }) {
         </div>
       </div>
 
+      <div>
+        <Link href="/progress" className="pixel-btn flex items-center justify-center gap-2 bg-yellow-300 py-4 text-lg font-bold">
+          <PixelIcon name="coin" size={3} /> 저축하러 가기 ▶
+        </Link>
+        <p className="mt-2 text-center text-xs text-ink/70">
+          이번 달 {formatMan(thisMonth)} / 목표 {formatMan(saved.monthlySaving)}
+          {reached ? " · 목표 달성! 뽑기권을 받았어요" : ` · ${formatMan(saved.monthlySaving - thisMonth)} 더 모으면 뽑기권!`}
+        </p>
+      </div>
+
       <div className="pixel-box p-4">
         <p className="mb-2 font-bold">나의 원정 요약</p>
         <dl className="space-y-1 text-sm">
@@ -62,7 +78,9 @@ function Home({ saved }: { saved: Settings }) {
       </div>
 
       <div className="pixel-box bg-yellow-100 p-4 text-sm">
-        <p className="font-bold">🎟 뽑기권 {tickets}장</p>
+        <p className="flex items-center gap-2 font-bold">
+          <PixelIcon name="ticket" size={3} /> 뽑기권 {tickets}장
+        </p>
         <p className="mt-1 text-xs text-ink/70">
           한 달 저축액이 목표({formatMan(saved.monthlySaving)})이상이면 뽑기권을 받아요. 뽑기 탭에서 무기를 뽑고 장비 탭에서 장착하세요!
         </p>

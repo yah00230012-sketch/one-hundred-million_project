@@ -196,3 +196,11 @@ button.rc:active {
   .rc, .rc *, .rc *::before, .rc *::after, .rc-flash { animation: none !important; }
   .rc-flash { display: none; }
 }
+
+/* 뽑기 상자 흔들림 (움직임 줄이기 설정이면 멈춰 있어요) */
+@media (prefers-reduced-motion: no-preference) {
+  .px-shake { animation: px-shake 0.4s steps(2) infinite; }
+  .px-blink { animation: px-blink 0.8s steps(2) infinite; }
+}
+@keyframes px-shake { 0% { transform: translateX(-4px) rotate(-2deg); } 100% { transform: translateX(4px) rotate(2deg); } }
+@keyframes px-blink { 50% { opacity: 0.3; } }
