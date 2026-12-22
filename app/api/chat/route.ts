@@ -1,6 +1,7 @@
 // AI 상담 서버. API 키는 서버에서만 쓰고 브라우저로 내보내지 않아요.
 import Anthropic from "@anthropic-ai/sdk";
 import { MAX_CHARS, MAX_MESSAGES, MAX_PLAN_CHARS, type ChatMessage } from "@/lib/consult";
+import { checkRate, clientKey } from "@/lib/rateLimit";
 
 // 비용이 가장 낮은 모델 (대화형 상담에 충분해요)
 const MODEL = "claude-haiku-5-5";
@@ -29,6 +30,15 @@ export async function POST(req: Request) {
     return Response.json(
       { error: "서버에 ANTHROPIC_API_KEY가 설정되어 있지 않아요. .env.local 파일을 확인해 주세요." },
       { status: 500 }
+    );
+  }
+
+  // 비용을 지키기 위해 한 사람이 너무 자주 묻지 못하게 해요
+  const rate = checkRate(clientKey(req));
+  if (!rate.ok) {
+    return Response.json(
+      { error: rate.message },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec), "Cache-Control": "no-store" } }
     );
   }
 
