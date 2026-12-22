@@ -64,3 +64,5 @@ export const RECORDS_KEY = "oneeok.records";
 export const DRAFT_KEY = "oneeok.draft";
 /** 뽑기/장비 상태 저장 키 */
 export const GACHA_KEY = "oneeok.gacha";
+/** 1억 달성 엔딩을 이미 봤는지 */
+export const ENDING_KEY = "oneeok.ending";
