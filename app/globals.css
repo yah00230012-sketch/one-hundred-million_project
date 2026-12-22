@@ -204,3 +204,35 @@ button.rc:active {
 }
 @keyframes px-shake { 0% { transform: translateX(-4px) rotate(-2deg); } 100% { transform: translateX(4px) rotate(2deg); } }
 @keyframes px-blink { 50% { opacity: 0.3; } }
+
+/* ===== 몬스터 / 엔딩 연출 ===== */
+.mon-dead { filter: grayscale(1) brightness(0.8); transform: rotate(-12deg) translateY(6px); opacity: 0.8; }
+.end-bg {
+  background-color: #2a2340;
+  background-image: radial-gradient(#fff 1px, transparent 1.5px), radial-gradient(#ffcc33 1px, transparent 1.5px);
+  background-size: 46px 38px, 71px 59px;
+  background-position: 0 0, 20px 13px;
+  color: #fff;
+}
+.end-bg .pixel-box { color: var(--color-ink); }
+.end-dead { filter: grayscale(1) brightness(0.7); transform: rotate(14deg) translateY(16px); opacity: 0.85; }
+.fw {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  opacity: 0.9;
+  pointer-events: none;
+  box-shadow: 0 -16px 0 currentColor, 0 16px 0 currentColor, 16px 0 0 currentColor, -16px 0 0 currentColor,
+    12px 12px 0 currentColor, -12px -12px 0 currentColor, 12px -12px 0 currentColor, -12px 12px 0 currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mon-bob { animation: mon-bob 1.2s steps(2) infinite; }
+  .mon-hurt { animation: mon-hurt 0.5s steps(2) infinite; }
+  .end-hit { animation: mon-hurt 0.25s steps(2) 8; }
+  .end-title { animation: px-blink 0.8s steps(2) infinite; }
+  .fw { opacity: 0; animation: fw-burst 1.6s steps(8) infinite; }
+}
+@keyframes mon-bob { 50% { transform: translateY(-6px); } }
+@keyframes mon-hurt { 0% { transform: translateX(-5px); filter: brightness(2); } 100% { transform: translateX(5px); filter: none; } }
+@keyframes fw-burst { 0% { transform: scale(0.1); opacity: 1; } 70% { transform: scale(1.4); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }

@@ -3,13 +3,18 @@
 import { useState } from "react";
 import OpeningStory from "@/components/OpeningStory";
 import EquippedHero from "@/components/EquippedHero";
+import EndingEvent from "@/components/EndingEvent";
+import MonsterCard from "@/components/MonsterCard";
 import PixelIcon from "@/components/PixelIcon";
 import Link from "next/link";
 import QuestForm from "@/components/QuestForm";
+import { goalInfo } from "@/lib/ending";
 import { heroClass } from "@/lib/hero";
+import { monsterForMonth } from "@/lib/monsters";
 import { itemById, RARITY_COLOR, RARITY_LABEL } from "@/lib/gacha";
 import { currentMonthKey, formatMan } from "@/lib/format";
-import { useHydrated, useStored, DRAFT_KEY, RECORDS_KEY, SETTINGS_KEY } from "@/lib/storage";
+import { useHydrated, useStored, DRAFT_KEY, ENDING_KEY, RECORDS_KEY, SETTINGS_KEY } from "@/lib/storage";
+import { earnedTickets } from "@/lib/gacha";
 import { useGacha } from "@/lib/useGacha";
 import { DEFAULT_SETTINGS, SCENARIO_LABEL, type SavingRecord, type Settings } from "@/lib/types";
 
@@ -23,7 +28,17 @@ function Home({ saved }: { saved: Settings }) {
   const [records] = useStored<SavingRecord[]>(RECORDS_KEY, []);
   // 이번 달에 지금까지 모은 금액 (홈은 화면이 준비된 뒤에만 그려져서 오늘 날짜를 써도 돼요)
   const thisMonth = records.filter((r) => r.month === currentMonthKey()).reduce((sum, r) => sum + r.amount, 0);
-  const reached = thisMonth >= saved.monthlySaving;
+  const monster = monsterForMonth(currentMonthKey());
+  const defeatedTotal = earnedTickets(saved, records); // 목표를 채운 달 = 물리친 몬스터
+  // 1억 도달: 처음 도달했을 때 엔딩이 자동으로 나오고, 이후에는 버튼으로 다시 볼 수 있어요
+  const info = goalInfo(saved, records);
+  const [ending, setEnding] = useStored<{ seen: boolean } | null>(ENDING_KEY, null);
+  const [replay, setReplay] = useState(false);
+  const showEnding = info.reached && (!ending?.seen || replay);
+  const closeEnding = () => {
+    setEnding({ seen: true });
+    setReplay(false);
+  };
   const rows: [string, string][] = [
     ["목표", formatMan(saved.goal)],
     ["매달 저축", formatMan(saved.monthlySaving)],
@@ -55,15 +70,23 @@ function Home({ saved }: { saved: Settings }) {
         </div>
       </div>
 
-      <div>
-        <Link href="/progress" className="pixel-btn flex items-center justify-center gap-2 bg-yellow-300 py-4 text-lg font-bold">
-          <PixelIcon name="coin" size={3} /> 저축하러 가기 ▶
-        </Link>
-        <p className="mt-2 text-center text-xs text-ink/70">
-          이번 달 {formatMan(thisMonth)} / 목표 {formatMan(saved.monthlySaving)}
-          {reached ? " · 목표 달성! 뽑기권을 받았어요" : ` · ${formatMan(saved.monthlySaving - thisMonth)} 더 모으면 뽑기권!`}
-        </p>
-      </div>
+      {showEnding && <EndingEvent settings={saved} info={info} onClose={closeEnding} />}
+
+      {info.reached ? (
+        <div className="pixel-box bg-yellow-100 p-4 text-center">
+          <p className="text-lg font-bold">★ 마왕 탕진을 물리쳤어요! ★</p>
+          <p className="mt-1 text-xs text-ink/70">{formatMan(info.total)}을(를) 모아 원정을 완수했어요.</p>
+          <button type="button" onClick={() => setReplay(true)} className="pixel-btn mt-3 bg-white px-4 py-2 text-sm font-bold">
+            엔딩 다시 보기
+          </button>
+        </div>
+      ) : (
+        <MonsterCard monster={monster} saved={thisMonth} target={saved.monthlySaving} defeatedTotal={defeatedTotal} />
+      )}
+
+      <Link href="/progress" className="pixel-btn flex items-center justify-center gap-2 bg-yellow-300 py-4 text-lg font-bold">
+        <PixelIcon name="coin" size={3} /> 저축하러 가기 ▶
+      </Link>
 
       <div className="pixel-box p-4">
         <p className="mb-2 font-bold">나의 원정 요약</p>
