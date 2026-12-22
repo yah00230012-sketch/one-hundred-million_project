@@ -23,7 +23,11 @@ export default function EquipmentPage() {
       <h1 className="text-2xl font-bold">장비</h1>
 
       <div className="pixel-box flex flex-col items-center p-4">
-        <EquippedHero size={9} />
+        {/* 용사가 서 있는 땅. 용사를 누르면 무기를 휘둘러요 */}
+        <div className="flex w-full justify-center border-b-8 border-grass bg-sky/40 pt-3">
+          <EquippedHero size={9} attackable autoAttack />
+        </div>
+        {equipped && <p className="mt-1 text-xs text-ink/60">용사를 누르면 무기를 휘둘러요</p>}
         <p className="mt-2 text-sm">
           {equipped ? (
             <>
