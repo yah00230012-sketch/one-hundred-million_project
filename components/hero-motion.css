@@ -1,0 +1,90 @@
+/* 도트 용사 움직임 (PixelHero 전용)
+   - steps()로 끊어서 움직이게 해서 도트 게임 같은 느낌을 내요.
+   - 단위 1px = 용사 그림 좌표 1칸(용사 한 칸의 절반)이에요.
+   - 움직임이 싫은 사용자(prefers-reduced-motion)에게는 모두 꺼요. */
+
+/* 1) 가만히 있을 때: 숨쉬듯 위아래로 */
+@keyframes hero-bob {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-1px); }
+}
+.hero-idle .hero-bob {
+  animation: hero-bob 1.2s steps(1, end) infinite;
+}
+
+/* 2) 무기가 살짝 흔들림 + 장착할 때 톡 튀어나옴 */
+@keyframes hero-sway {
+  0% { transform: rotate(0deg); }
+  50% { transform: rotate(-5deg); }
+}
+@keyframes hero-equip {
+  0% { transform: scale(0.2); }
+  40% { transform: scale(1.4); }
+  70% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+.hero-weapon {
+  animation: hero-equip 0.45s steps(5, end);
+}
+.hero-idle .hero-weapon {
+  animation: hero-equip 0.45s steps(5, end), hero-sway 1.2s steps(1, end) 0.45s infinite;
+}
+
+/* 3) 공격: 몸이 앞으로 찌르듯 나가고, 무기를 뒤로 젖혔다가 내려침 */
+@keyframes hero-lunge {
+  0% { transform: translateX(0); }
+  20% { transform: translateX(-1px); }
+  40% { transform: translateX(3px); }
+  70% { transform: translateX(3px); }
+  100% { transform: translateX(0); }
+}
+@keyframes hero-swing {
+  0% { transform: rotate(0deg); }
+  20% { transform: rotate(-70deg); }
+  40% { transform: rotate(85deg); }
+  70% { transform: rotate(85deg); }
+  100% { transform: rotate(0deg); }
+}
+.hero-attacking .hero-lunge {
+  animation: hero-lunge 0.6s steps(1, end);
+}
+.hero-attacking .hero-swing {
+  animation: hero-swing 0.6s steps(1, end);
+}
+
+/* 4) 베기 자국: 점 몇 개가 차례로 번쩍하고 사라져요 */
+.hero-slash rect {
+  opacity: 0;
+}
+@keyframes hero-flash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.hero-attacking .hero-slash rect {
+  animation: hero-flash 0.16s steps(1, end) forwards;
+}
+
+/* 5) 희귀도 효과: 영웅은 보라 빛, 전설은 금빛이 숨 쉬듯 반짝여요 */
+.hero-weapon[data-rarity="rare"] { filter: drop-shadow(0 0 1px var(--rc)); }
+.hero-weapon[data-rarity="epic"] { filter: drop-shadow(0 0 1.5px var(--rc)); }
+@keyframes hero-glow {
+  0% { filter: drop-shadow(0 0 1px var(--rc)); }
+  50% { filter: drop-shadow(0 0 3px var(--rc)) brightness(1.15); }
+}
+.hero-weapon[data-rarity="legend"] {
+  animation: hero-equip 0.45s steps(5, end), hero-glow 1.6s steps(4, end) infinite;
+}
+.hero-idle .hero-weapon[data-rarity="legend"] {
+  animation: hero-equip 0.45s steps(5, end), hero-sway 1.2s steps(1, end) 0.45s infinite,
+    hero-glow 1.6s steps(4, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bob,
+  .hero-weapon,
+  .hero-lunge,
+  .hero-swing,
+  .hero-slash rect {
+    animation: none !important;
+  }
+}
