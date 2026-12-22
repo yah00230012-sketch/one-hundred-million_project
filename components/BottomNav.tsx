@@ -21,7 +21,7 @@ export default function BottomNav() {
   if (!hydrated || !saved) return null;
 
   return (
-    <nav className="fixed bottom-0 left-1/2 flex h-16 w-full max-w-[430px] -translate-x-1/2 border-t-4 border-ink bg-[#fffdf5]">
+    <nav className="fixed bottom-0 left-1/2 z-50 flex h-16 w-full max-w-[430px] -translate-x-1/2 border-t-4 border-ink bg-[#fffdf5]">
       {TABS.map((t) => (
         <Link
           key={t.href}
