@@ -11,6 +11,7 @@ const TABS = [
   { href: "/progress", label: "진척도" },
   { href: "/equipment", label: "장비" },
   { href: "/gacha", label: "뽑기" },
+  { href: "/consult", label: "상담" },
 ];
 
 export default function BottomNav() {
