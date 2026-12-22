@@ -30,7 +30,7 @@ export const RARITY_COLOR: Record<Rarity, string> = {
   legend: "#ffcc33",
 };
 /** 등급별 뽑힐 확률(%) — 합이 100 */
-export const RARITY_RATE: Record<Rarity, number> = { common: 50, uncommon: 28, rare: 15, epic: 6, legend: 1 };
+export const RARITY_RATE: Record<Rarity, number> = { common: 35, uncommon: 30, rare: 20, epic: 10, legend: 5 };
 
 /** 등급 번호(0~4). CSS 클래스 이름(rc-0 ~ rc-4)에 써요. */
 export const rarityIndex = (r: Rarity): number => RARITY_ORDER.indexOf(r);
