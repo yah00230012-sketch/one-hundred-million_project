@@ -2,8 +2,8 @@
 // 서버리스 환경에서는 서버 인스턴스마다 따로 세기 때문에 완벽하지는 않아요.
 // 진짜 비용 상한은 Anthropic Console의 월 사용 한도로 꼭 함께 걸어 주세요.
 
-export const PER_MINUTE = 6; // 한 사람이 1분에 보낼 수 있는 횟수
-export const PER_DAY = 40; // 한 사람이 하루(24시간)에 보낼 수 있는 횟수
+export const PER_MINUTE = 10; // 한 사람이 1분에 보낼 수 있는 횟수
+export const PER_DAY = 100; // 한 사람이 하루(24시간)에 보낼 수 있는 횟수
 export const GLOBAL_PER_DAY = 3000; // 서버 전체가 하루에 받을 수 있는 횟수 (비용 안전망)
 
 const MINUTE = 60_000;

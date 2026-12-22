@@ -19,6 +19,8 @@ export interface ChatMessage {
   content: string;
   /** 화면 말풍선에만 보여 줄 짧은 글 (주제 버튼용). 서버로는 content만 쓰여요. */
   label?: string;
+  /** 오류 안내 말풍선이면 true. 다음 질문을 보낼 때 대화 기록에서 빼요. */
+  error?: boolean;
 }
 
 /** 서버가 받아 줄 최대 길이 (너무 긴 요청 방지) */
