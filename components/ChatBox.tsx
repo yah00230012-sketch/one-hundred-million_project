@@ -54,10 +54,12 @@ export default function ChatBox({ settings, records }: { settings: Settings; rec
     setInput("");
     setBusy(true);
     try {
+      // 오류 안내나 빈 말풍선은 대화 기록으로 보내지 않아요
+      const history = next.filter((m) => !m.error && m.content.trim());
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next, plan: buildPlanSummary(settings, records) }),
+        body: JSON.stringify({ messages: history, plan: buildPlanSummary(settings, records) }),
       });
       if (!res.ok || !res.body) {
         const data = await res.json().catch(() => null);
@@ -74,9 +76,12 @@ export default function ChatBox({ settings, records }: { settings: Settings; rec
         setMessages([...next, { role: "assistant", content: answer }]);
         scrollDown();
       }
+      if (!answer.trim()) {
+        setMessages([...next, { role: "assistant", content: "(답변을 받지 못했어요. 다시 한 번 눌러 주세요.)", error: true }]);
+      }
     } catch (e) {
       const msg = e instanceof Error ? e.message : "오류가 생겼어요.";
-      setMessages([...next, { role: "assistant", content: `(${msg})` }]);
+      setMessages([...next, { role: "assistant", content: `(${msg})`, error: true }]);
     } finally {
       setBusy(false);
       scrollDown();

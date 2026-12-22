@@ -19,6 +19,14 @@ const SYSTEM_PROMPT = `너는 '1억 모으기 플래너' 앱의 저축 상담 �
 - 법률, 세금, 대출 같은 전문 영역은 전문가나 금융기관에 확인하라고 안내해.
 - 이 앱은 투자 조언이 아닌 계산 도구야. 너의 답변도 참고용이야. 화면 아래에 이 안내가 이미 있으니 매 답변 끝에 "참고용이에요" 같은 문장을 반복해서 붙이지 마. 투자나 수익 이야기가 나올 때만 짧게 언급해.`;
 
+// 내용이 비어 있는 메시지(답변을 못 받은 빈 말풍선)는 서버로 오더라도 조용히 버려요
+function dropEmpty(list: unknown[]): unknown[] {
+  return list.filter((m) => {
+    const content = typeof m === "object" && m !== null ? (m as Record<string, unknown>).content : undefined;
+    return !(typeof content === "string" && content.trim() === "");
+  });
+}
+
 function isChatMessage(m: unknown): m is ChatMessage {
   if (typeof m !== "object" || m === null) return false;
   const { role, content } = m as Record<string, unknown>;
@@ -49,7 +57,8 @@ export async function POST(req: Request) {
     return Response.json({ error: "요청 형식이 올바르지 않아요." }, { status: 400 });
   }
 
-  const { messages, plan } = (body ?? {}) as { messages?: unknown; plan?: unknown };
+  const { messages: rawMessages, plan } = (body ?? {}) as { messages?: unknown; plan?: unknown };
+  const messages = Array.isArray(rawMessages) ? dropEmpty(rawMessages) : rawMessages;
   if (!Array.isArray(messages) || !messages.every(isChatMessage)) {
     return Response.json({ error: "메시지 형식이 올바르지 않아요." }, { status: 400 });
   }
@@ -65,6 +74,8 @@ export async function POST(req: Request) {
   const stream = client.messages.stream({
     model: MODEL,
     max_tokens: 600,
+    // 생각하는 단계가 출력 한도를 다 써서 답이 끊기거나 비는 일이 없게 꺼요 (짧은 상담에는 필요 없어요)
+    thinking: { type: "disabled" },
     output_config: { effort: "low" },
     system: [
       { type: "text", text: SYSTEM_PROMPT },
@@ -77,15 +88,20 @@ export async function POST(req: Request) {
   const encoder = new TextEncoder();
   const body$ = new ReadableStream({
     async start(controller) {
+      let sentText = false;
       try {
         for await (const event of stream) {
           if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+            sentText = true;
             controller.enqueue(encoder.encode(event.delta.text));
           }
         }
         const final = await stream.finalMessage();
         if (final.stop_reason === "refusal") {
           controller.enqueue(encoder.encode("\n\n(이 질문에는 답변하기 어려워요. 다른 방식으로 물어봐 주세요.)"));
+        } else if (!sentText) {
+          // 글자가 하나도 안 나왔을 때 빈 말풍선으로 남지 않게 안내해요
+          controller.enqueue(encoder.encode("(답변을 만들지 못했어요. 다시 한 번 눌러 주세요.)"));
         }
       } catch (e) {
         const msg =
